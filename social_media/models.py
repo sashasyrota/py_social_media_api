@@ -1,14 +1,17 @@
 from django.db import models
 
+from py_social_media_api import settings
+
+
 class Profile(models.Model):
-    Bio = models.CharField(max_length=255)
-    Follow_users = models.ManyToManyField(User)
-    Photo = models.ImageField()
+    bio = models.CharField(max_length=255)
+    follow_users = models.ManyToManyField(settings.AUTH_USER_MODEL)
+    photo = models.ImageField()
 
 
 class Post(models.Model):
-    Profile = models.ForeignKey(Profile, related_name="posts", on_delete=models.CASCADE)
-    Text = models.TextField(max_length=10000)
-    Likes = models.ForeignKey(Profile, related_name="likes", on_delete=models.CASCADE)
-    Dislikes = models.ForeignKey(Profile, related_name="dislikes", on_delete=models.CASCADE)
-    Comment = models.TextField(max_length=2000)
+    profile = models.ForeignKey(Profile, related_name="posts", on_delete=models.CASCADE)
+    text = models.TextField(max_length=10000)
+    likes = models.ForeignKey(Profile, related_name="likes", on_delete=models.CASCADE)
+    dislikes = models.ForeignKey(Profile, related_name="dislikes", on_delete=models.CASCADE)
+    comment = models.TextField(max_length=2000)
