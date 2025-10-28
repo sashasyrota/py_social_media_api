@@ -1,14 +1,16 @@
 from django.db.models.aggregates import Count
-from rest_framework import viewsets, mixins
+from rest_framework import viewsets, mixins, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from social_media.models import Profile, Post, Comment
 from social_media.serializers import ProfileSerializer, PostListSerializer, PostCreateSerializer, PostUpdateSerializer, \
-    CommentSerializer, ProfileListSerializer, ProfileRetrieveSerializer
+    CommentSerializer, ProfileListSerializer, ProfileRetrieveSerializer, \
+    PostRetrieveSerializer, PostImageSerializer
 
 
-class ProfileViewSet(mixins.CreateModelMixin,
-                   mixins.RetrieveModelMixin,
+class ProfileViewSet(mixins.RetrieveModelMixin,
                    mixins.UpdateModelMixin,
                    mixins.DestroyModelMixin,
                    mixins.ListModelMixin,
@@ -26,22 +28,46 @@ class ProfileViewSet(mixins.CreateModelMixin,
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+    def get_queryset(self):
+        queryset = Profile.objects.all()
+        query_param = self.request.query_params.get("username")
+        if query_param:
+            return queryset.filter(user__username__icontains=query_param)
+        return queryset
+
 
 class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
 
+    @action(
+        methods=["POST", "GET"],
+        detail=True,
+        url_path="upload-image"
+    )
+    def upload_image(self, request, pk=None):
+        post = self.get_object()
+        serializer = self.get_serializer(post, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
     def get_serializer_class(self):
         if self.action == "create":
             return PostCreateSerializer
+        elif self.action == "upload_image":
+            return PostImageSerializer
         elif self.action == "update":
             return PostUpdateSerializer
+        elif self.action == "retrieve":
+            return PostRetrieveSerializer
         return PostListSerializer
 
-
     def get_queryset(self):
-        if self.action in ("list", "retrieve"):
-            return Post.objects.all().annotate(num_likes=Count("likes"), num_dislikes=Count("dislikes"))
-        return Post.objects.all()
+        return Post.objects.all().annotate(count_likes=Count("like"), count_dislikes=Count("dislike"))
+
+    def perform_create(self, serializer):
+        serializer.save(profile=self.request.user.profile)
 
 
 class CommentViewSet(viewsets.ModelViewSet):
