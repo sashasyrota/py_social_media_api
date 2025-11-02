@@ -16,7 +16,7 @@ def get_upload_path_image(instance, filename):
 
 class Profile(models.Model):
     bio = models.CharField(max_length=255, blank=True)
-    follow_users = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="profiles", blank=True)
+    following_users = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="profiles", blank=True)
     photo = models.ImageField(null=True, blank=True, upload_to=get_upload_path_photo)
     user = models.OneToOneField(AUTH_USER_MODEL, on_delete=CASCADE, related_name="profile")
 
@@ -24,19 +24,27 @@ class Profile(models.Model):
         return f"{self.user}"
 
 
+class Hashtag(models.Model):
+    name = models.CharField(max_length=64)
+
+    def __str__(self):
+        return self.name
+
+
 class Post(models.Model):
     profile = models.ForeignKey(Profile, related_name="posts", on_delete=models.CASCADE)
     text = models.TextField(max_length=10000)
     like = models.ManyToManyField(Profile, related_name="like", blank=True)
     dislike = models.ManyToManyField(Profile, related_name="dislike", blank=True)
+    tag = models.ManyToManyField(Hashtag, related_name="posts", blank=True)
 
     def __str__(self):
         return f"post id: {self.id}, profile: {self.profile.user}"
 
 
 class ImagePost(models.Model):
-    post = models.ForeignKey(Post, on_delete=CASCADE, related_name="image")
-    image = models.ImageField(null=True, blank=True, upload_to=get_upload_path_image)
+    post = models.ForeignKey(Post, on_delete=CASCADE, related_name="image_post")
+    image = models.ImageField(null=True, upload_to=get_upload_path_image)
 
 
 class Comment(models.Model):

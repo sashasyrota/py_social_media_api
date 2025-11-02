@@ -1,13 +1,15 @@
 from django.db.models.aggregates import Count
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
-from social_media.models import Profile, Post, Comment
+from social_media.models import Profile, Post, Comment, ImagePost, Hashtag
 from social_media.serializers import ProfileSerializer, PostListSerializer, PostCreateSerializer, PostUpdateSerializer, \
     CommentSerializer, ProfileListSerializer, ProfileRetrieveSerializer, \
-    PostRetrieveSerializer, PostImageSerializer
+    PostRetrieveSerializer, ImagePostSerializer, HashtagSerializer
+from user.permissions import RetrievePostFollowingUsers
 
 
 class ProfileViewSet(mixins.RetrieveModelMixin,
@@ -56,7 +58,7 @@ class PostViewSet(viewsets.ModelViewSet):
         if self.action == "create":
             return PostCreateSerializer
         elif self.action == "upload_image":
-            return PostImageSerializer
+            return ImagePostSerializer
         elif self.action == "update":
             return PostUpdateSerializer
         elif self.action == "retrieve":
@@ -69,7 +71,21 @@ class PostViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(profile=self.request.user.profile)
 
+    def get_permissions(self):
+        if self.action == "retrieve":
+            return [RetrievePostFollowingUsers(),]
+        return [AllowAny(),]
+
+class ImagePostViewSet(viewsets.ModelViewSet):
+    queryset = ImagePost.objects.all()
+    serializer_class = ImagePostSerializer
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     queryset = Comment.objects.all()
     serializer_class = CommentSerializer
+
+
+class HashtagViewSet(viewsets.ModelViewSet):
+    queryset = Hashtag.objects.all()
+    serializer_class = HashtagSerializer

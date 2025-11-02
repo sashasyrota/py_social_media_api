@@ -1,22 +1,21 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import serializers
-from rest_framework.fields import ListField
 
-from social_media.models import Profile, Post, Comment
+from py_social_media_api import settings
+from social_media.models import Profile, Post, Comment, ImagePost, Hashtag
 
 
 class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
-        fields = ("id", "bio", "follow_users", "photo")
+        fields = ("id", "bio", "following_users", "photo")
 
     def get_fields(self):
         fields = super().get_fields()
         request = self.context.get('request')
-        if request and 'follow_users' in fields:
-            profile_id = request.parser_context["kwargs"]["pk"]
-            retrieve_profile = Profile.objects.get(pk=profile_id)
-            fields['follow_users'].child_relation.queryset = fields['follow_users'].child_relation.queryset.exclude(pk=request.user.id).filter(pk=retrieve_profile.user.id)
+        if request and 'following_users' in fields:
+            fields['following_users'].child_relation.queryset = fields['following_users'].child_relation.queryset.exclude(pk=request.user.id)
         return fields
 
 
@@ -29,38 +28,72 @@ class ProfileListSerializer(serializers.ModelSerializer):
         fields = ("id", "first_name", "last_name", "username", "photo")
 
 
+class UserFollowListSerializer(serializers.ModelSerializer):
+    model = settings.AUTH_USER_MODEL
+    fields = ("username",)
+
+
 class ProfileRetrieveSerializer(ProfileListSerializer):
+    followers = serializers.SerializerMethodField()
+
     class Meta:
         model = Profile
-        fields = ("id", "first_name", "last_name", "username", "photo", "bio", "follow_users", "posts")
+        fields = ("id", "first_name", "last_name", "username", "photo", "bio", "following_users", "posts", "followers")
+
+    def get_followers(self, obj):
+        return [profile.user_id for profile in obj.user.profiles.all()]
+
+
+class ImagePostSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ImagePost
+        fields = ("image",)
+
+
+class PostSerializer(serializers.ModelSerializer):
+    image_post = ImagePostSerializer()
 
 
 class PostListSerializer(serializers.ModelSerializer):
     count_likes = serializers.IntegerField()
     count_dislikes = serializers.IntegerField()
     comments = serializers.SlugRelatedField(slug_field="text_comment", read_only=True, many=True)
+    image_post = ImagePostSerializer(many=True)
+    tag = serializers.SlugRelatedField(slug_field="name", read_only=True, many=True)
     class Meta:
         model = Post
-        fields = ("id", "profile", "text", "count_likes", "count_dislikes", "comments")
+        fields = ("id", "profile", "text", "count_likes", "count_dislikes", "comments", "image_post", "tag")
 
 
 class PostRetrieveSerializer(PostListSerializer):
     class Meta:
         model = Post
-        fields = ("id", "profile", "text", "count_likes", "like", "count_dislikes", "dislike", "comments")
+        fields = ("id", "profile", "text", "count_likes", "like", "count_dislikes", "dislike", "comments", "tag")
 
 
-class PostCreateSerializer(serializers.ModelSerializer):
+class PostCreateSerializer(PostSerializer):
     class Meta:
         model = Post
-        fields = ("id", "text", "image")
+        fields = ("id", "text", "tag", "image_post")
+
+    def create(self, validated_data):
+        with transaction.atomic():
+            image_post_data = validated_data.pop('image_post')
+            post = Post.objects.create(**validated_data)
+            ImagePost.objects.create(post=post, **image_post_data)
+            return post
 
 
-class PostLikeDislikeSerializer(serializers.ModelSerializer):
+# class PostLikeDislikeSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Post
+#         fields = ("id", "like", "dislike")
+
+
+class PostUpdateSerializer(PostSerializer):
     class Meta:
         model = Post
-        fields = ("id", "like", "dislike")
-
+        fields = ("id", "text", "like", "dislike", "tag")
 
     def get_fields(self):
         fields = super().get_fields()
@@ -79,19 +112,22 @@ class PostLikeDislikeSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Like and dislike cannot be at the same time")
         return attrs
 
+    # def update(self, instance, validated_data):
+    #     with transaction.atomic():
+    #         image_post_data = validated_data.pop('image_post')
+    #         print(image_post_data)
+    #         super().update(instance, validated_data)
+    #         ImagePost.objects.create(post=instance, **image_post_data)
+    #         return instance
 
-class PostUpdateSerializer(PostLikeDislikeSerializer):
-    class Meta:
-        model = Post
-        fields = ("id", "text", "like", "dislike")
-
-
-class PostImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Post
-        fields = ("id", "image")
 
 class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = ("id", "text_comment", "post")
+
+
+class HashtagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Hashtag
+        fields = ("id", "name")
