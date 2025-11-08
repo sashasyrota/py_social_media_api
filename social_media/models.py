@@ -11,7 +11,7 @@ def get_upload_path_photo(instance, filename):
     return os.path.join("photo", str(instance.pk), filename)
 
 def get_upload_path_image(instance, filename):
-    return os.path.join("image", str(instance.pk), filename)
+    return os.path.join("image", str(instance.post.pk), filename)
 
 
 class Profile(models.Model):
@@ -43,7 +43,7 @@ class Post(models.Model):
 
 
 class ImagePost(models.Model):
-    post = models.ForeignKey(Post, on_delete=CASCADE, related_name="image_post")
+    post = models.ForeignKey(Post, related_name="image", null=True, on_delete=models.CASCADE)
     image = models.ImageField(null=True, upload_to=get_upload_path_image)
 
 

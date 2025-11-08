@@ -17,10 +17,10 @@ Follow/Unfollow:
 Post Creation and Retrieval:
 +Users should be able to create new posts with text content and optional media attachments (e.g., images). (Adding images is optional task)
 +Users should be able to retrieve their own posts and posts of users they are following.
-Users should be able to retrieve posts by hashtags or other criteria.
++Users should be able to retrieve posts by hashtags or other criteria.
 
 Likes and Comments (Optional):
-Users should be able to like and unlike posts. Users should be able to view the list of posts they have liked. Users should be able to add comments to posts and view comments on posts.
++Users should be able to like and unlike posts. Users should be able to view the list of posts they have liked. Users should be able to add comments to posts and view comments on posts.
 
 Schedule Post creation using Celery (Optional):
 Add possibility to schedule Post creation (you can select the time to create the Post before creating of it).

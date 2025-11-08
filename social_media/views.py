@@ -5,10 +5,11 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
-from social_media.models import Profile, Post, Comment, ImagePost, Hashtag
+from social_media.models import Profile, Post, Comment, Hashtag, ImagePost
 from social_media.serializers import ProfileSerializer, PostListSerializer, PostCreateSerializer, PostUpdateSerializer, \
     CommentSerializer, ProfileListSerializer, ProfileRetrieveSerializer, \
-    PostRetrieveSerializer, ImagePostSerializer, HashtagSerializer
+    PostRetrieveSerializer, ImagePostSerializer, HashtagSerializer, ImagePostListSerializer, \
+    PostLikeDislikeSerializer, ProfileRetrieveLikesDislikesSerializer
 from user.permissions import RetrievePostFollowingUsers
 
 
@@ -23,6 +24,8 @@ class ProfileViewSet(mixins.RetrieveModelMixin,
     def get_serializer_class(self):
         if self.action == "list":
             return ProfileListSerializer
+        elif self.action == "retrieve" and self.get_object() == self.request.user.profile:
+            return ProfileRetrieveLikesDislikesSerializer
         elif self.action == "retrieve":
             return ProfileRetrieveSerializer
         return ProfileSerializer
@@ -35,6 +38,7 @@ class ProfileViewSet(mixins.RetrieveModelMixin,
         query_param = self.request.query_params.get("username")
         if query_param:
             return queryset.filter(user__username__icontains=query_param)
+
         return queryset
 
 
@@ -42,23 +46,44 @@ class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
 
     @action(
-        methods=["POST", "GET"],
+        methods=["POST"],
         detail=True,
         url_path="upload-image"
     )
     def upload_image(self, request, pk=None):
-        post = self.get_object()
-        serializer = self.get_serializer(post, data=request.data)
+        post_obj = self.get_object()
+        request_data = request.data
+        request_data["post_obj"] = post_obj
+        serializer = self.get_serializer(data=request_data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        methods=["POST"],
+        detail=True,
+        url_path="create-tag"
+    )
+    def create_tag(self, request, pk=None):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def get_serializer_class(self):
+
         if self.action == "create":
             return PostCreateSerializer
         elif self.action == "upload_image":
             return ImagePostSerializer
+        elif self.action == "create_tag":
+            return HashtagSerializer
+        elif self.action == "update" and self.request.user != self.get_object().profile.user:
+            return PostLikeDislikeSerializer
         elif self.action == "update":
             return PostUpdateSerializer
         elif self.action == "retrieve":
@@ -66,7 +91,11 @@ class PostViewSet(viewsets.ModelViewSet):
         return PostListSerializer
 
     def get_queryset(self):
-        return Post.objects.all().annotate(count_likes=Count("like"), count_dislikes=Count("dislike"))
+        queryset = Post.objects.all().annotate(count_likes=Count("like"), count_dislikes=Count("dislike"))
+        tag = self.request.query_params.get("tag")
+        if self.action == "list" and tag:
+            return queryset.filter(tag__name__icontains=tag)
+        return queryset
 
     def perform_create(self, serializer):
         serializer.save(profile=self.request.user.profile)
@@ -78,7 +107,7 @@ class PostViewSet(viewsets.ModelViewSet):
 
 class ImagePostViewSet(viewsets.ModelViewSet):
     queryset = ImagePost.objects.all()
-    serializer_class = ImagePostSerializer
+    serializer_class = ImagePostListSerializer
 
 
 class CommentViewSet(viewsets.ModelViewSet):

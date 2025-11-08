@@ -1,6 +1,6 @@
 from rest_framework import routers
 
-from social_media.views import ProfileViewSet, PostViewSet, CommentViewSet, ImagePostViewSet, HashtagViewSet
+from social_media.views import ProfileViewSet, PostViewSet, CommentViewSet, HashtagViewSet, ImagePostViewSet
 
 router = routers.DefaultRouter()
 
