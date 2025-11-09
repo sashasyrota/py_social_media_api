@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.db.models.aggregates import Count
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
@@ -10,6 +11,7 @@ from social_media.serializers import ProfileSerializer, PostListSerializer, Post
     CommentSerializer, ProfileListSerializer, ProfileRetrieveSerializer, \
     PostRetrieveSerializer, ImagePostSerializer, HashtagSerializer, ImagePostListSerializer, \
     PostLikeDislikeSerializer, ProfileRetrieveLikesDislikesSerializer
+from social_media.tasks import post_create
 from user.permissions import RetrievePostFollowingUsers
 
 
@@ -98,7 +100,10 @@ class PostViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(profile=self.request.user.profile)
+        data = serializer.data
+        profile_id = self.request.user.profile.id
+        post_create.delay(data, profile_id)
+
 
     def get_permissions(self):
         if self.action == "retrieve":
