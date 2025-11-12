@@ -26,9 +26,9 @@ Schedule Post creation using Celery (Optional):
 Add possibility to schedule Post creation (you can select the time to create the Post before creating of it).
 
 API Permissions:
-Only authenticated users should be able to perform actions such as creating posts, liking posts, and following/unfollowing users.
-Users should only be able to update and delete their own posts and comments.
-Users should only be able to update and delete their own profile.
++Only authenticated users should be able to perform actions such as creating posts, liking posts, and following/unfollowing users.
++Users should only be able to update and delete their own posts and comments.
++Users should only be able to update and delete their own profile.
 
 API Documentation:
 The API should be well-documented with clear instructions on how to use each endpoint.

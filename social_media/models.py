@@ -37,6 +37,7 @@ class Post(models.Model):
     like = models.ManyToManyField(Profile, related_name="like", blank=True)
     dislike = models.ManyToManyField(Profile, related_name="dislike", blank=True)
     tag = models.ManyToManyField(Hashtag, related_name="posts", blank=True)
+    created_date_time = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"post id: {self.id}, profile: {self.profile.user}"

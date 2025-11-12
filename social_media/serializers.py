@@ -12,6 +12,9 @@ class ProfileSerializer(serializers.ModelSerializer):
     def get_fields(self):
         fields = super().get_fields()
         request = self.context.get('request')
+        if self.instance:  #FOR SWAGGER DOCS
+            if self.instance.user != request.user:
+                fields.pop("following_users")
         if request and 'following_users' in fields:
             fields['following_users'].child_relation.queryset = fields['following_users'].child_relation.queryset.exclude(pk=request.user.id)
         return fields
@@ -105,7 +108,7 @@ class PostRetrieveSerializer(PostListSerializer):
 class PostCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
-        fields = ("id", "text", "tag")
+        fields = ("id", "text", "tag", "created_date_time")
 
 
 class PostUpdateSerializer(PostSerializer):

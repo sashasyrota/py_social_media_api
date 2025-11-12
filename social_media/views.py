@@ -1,8 +1,10 @@
+from datetime import datetime, timezone, timedelta
+
 from django.contrib.auth import get_user_model
 from django.db.models.aggregates import Count
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated, SAFE_METHODS, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
@@ -12,7 +14,7 @@ from social_media.serializers import ProfileSerializer, PostListSerializer, Post
     PostRetrieveSerializer, ImagePostSerializer, HashtagSerializer, ImagePostListSerializer, \
     PostLikeDislikeSerializer, ProfileRetrieveLikesDislikesSerializer
 from social_media.tasks import post_create
-from user.permissions import RetrievePostFollowingUsers
+from user.permissions import RetrievePostFollowingUsers, IsOwnCommentOrReadOnly, IsOwnProfileOrReadOnly
 
 
 class ProfileViewSet(mixins.RetrieveModelMixin,
@@ -22,11 +24,12 @@ class ProfileViewSet(mixins.RetrieveModelMixin,
                    GenericViewSet):
     serializer_class = ProfileSerializer
     queryset = Profile.objects.all()
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnProfileOrReadOnly]
 
     def get_serializer_class(self):
         if self.action == "list":
             return ProfileListSerializer
-        elif self.action == "retrieve" and self.get_object() == self.request.user.profile:
+        elif self.action == "retrieve" and self.get_object().user == self.request.user:
             return ProfileRetrieveLikesDislikesSerializer
         elif self.action == "retrieve":
             return ProfileRetrieveSerializer
@@ -84,9 +87,9 @@ class PostViewSet(viewsets.ModelViewSet):
             return ImagePostSerializer
         elif self.action == "create_tag":
             return HashtagSerializer
-        elif self.action == "update" and self.request.user != self.get_object().profile.user:
+        elif self.action in ("update", "partial_update") and self.request.user != self.get_object().profile.user:
             return PostLikeDislikeSerializer
-        elif self.action == "update":
+        elif self.action in ("update", "partial_update"):
             return PostUpdateSerializer
         elif self.action == "retrieve":
             return PostRetrieveSerializer
@@ -102,11 +105,14 @@ class PostViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         data = serializer.data
         profile_id = self.request.user.profile.id
-        post_create.delay(data, profile_id)
+        future_datetime = data["created_date_time"]
+        post_create.apply_async(args=(data, profile_id), eta=future_datetime)
 
 
     def get_permissions(self):
-        if self.action == "retrieve":
+        if self.action == "create":
+            return [IsAuthenticated(),]
+        elif self.action in ("update", "partial_update"):
             return [RetrievePostFollowingUsers(),]
         return [AllowAny(),]
 
@@ -118,6 +124,7 @@ class ImagePostViewSet(viewsets.ModelViewSet):
 class CommentViewSet(viewsets.ModelViewSet):
     queryset = Comment.objects.all()
     serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnCommentOrReadOnly]
 
 
 class HashtagViewSet(viewsets.ModelViewSet):

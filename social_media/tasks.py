@@ -1,8 +1,6 @@
 import os
 
 from celery import shared_task
-from django.contrib.auth import get_user_model
-
 from social_media.models import Profile
 from social_media.serializers import PostCreateSerializer
 
