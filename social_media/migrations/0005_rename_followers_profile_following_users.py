@@ -6,13 +6,13 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0004_rename_follow_users_profile_followers_and_more'),
+        ("social_media", "0004_rename_follow_users_profile_followers_and_more"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='profile',
-            old_name='followers',
-            new_name='following_users',
+            model_name="profile",
+            old_name="followers",
+            new_name="following_users",
         ),
     ]

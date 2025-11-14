@@ -1,6 +1,12 @@
 from rest_framework import routers
 
-from social_media.views import ProfileViewSet, PostViewSet, CommentViewSet, HashtagViewSet, ImagePostViewSet
+from social_media.views import (
+    ProfileViewSet,
+    PostViewSet,
+    CommentViewSet,
+    HashtagViewSet,
+    ImagePostViewSet,
+)
 
 
 app_name = "social_media"

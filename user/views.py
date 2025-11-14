@@ -1,14 +1,26 @@
+from django.contrib.auth import get_user_model
 from rest_framework import viewsets
+from rest_framework_simplejwt.views import TokenObtainPairView
 
-
-from user.models import User
-from user.serializers import UserSerializer, UserListSerializer
+from user.permissions import IsOwnUserOrReadOnly
+from user.serializers import (
+    UserSerializer,
+    UserListSerializer,
+    EmailTokenObtainPairSerializer,
+)
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all()
+    queryset = get_user_model().objects.all()
+    permission_classes = [
+        IsOwnUserOrReadOnly,
+    ]
 
     def get_serializer_class(self):
-        if self.action == "create":
+        if self.action in ("create", "update"):
             return UserSerializer
         return UserListSerializer
+
+
+class EmailTokenObtainPairView(TokenObtainPairView):
+    serializer_class = EmailTokenObtainPairSerializer

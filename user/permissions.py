@@ -1,21 +1,13 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 
-class RetrievePostFollowingUsers(BasePermission):
+class IsOwnUserOrReadOnly(BasePermission):
+    def has_permission(self, request, view):
+        if view.action == "create":
+            return request.user.is_staff
+        return True
+
     def has_object_permission(self, request, view, obj):
         user_obj = request.user
-        if user_obj.is_authenticated:
-            return obj.profile.user in user_obj.profile.following_users.all() or user_obj == obj.profile.user
-        return False
-
-
-class IsOwnCommentOrReadOnly(BasePermission):
-    def has_object_permission(self, request, view, obj):
-        user_obj = request.user
-        return obj.post.profile.user == user_obj or request.method in SAFE_METHODS
-
-
-class IsOwnProfileOrReadOnly(BasePermission):
-    def has_object_permission(self, request, view, obj):
-        user_obj = request.user
-        return obj.user == user_obj or request.method in SAFE_METHODS
+        print(request.user)
+        return obj == user_obj or request.method in SAFE_METHODS

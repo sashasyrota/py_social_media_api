@@ -7,20 +7,38 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0010_delete_imagepost_post_image'),
+        ("social_media", "0010_delete_imagepost_post_image"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='post',
-            name='image',
+            model_name="post",
+            name="image",
         ),
         migrations.CreateModel(
-            name='ImagePost',
+            name="ImagePost",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('image', models.ImageField(null=True, upload_to=social_media.models.get_upload_path_image)),
-                ('post', models.ManyToManyField(blank=True, related_name='image_post', to='social_media.post')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "image",
+                    models.ImageField(
+                        null=True, upload_to=social_media.models.get_upload_path_image
+                    ),
+                ),
+                (
+                    "post",
+                    models.ManyToManyField(
+                        blank=True, related_name="image_post", to="social_media.post"
+                    ),
+                ),
             ],
         ),
     ]

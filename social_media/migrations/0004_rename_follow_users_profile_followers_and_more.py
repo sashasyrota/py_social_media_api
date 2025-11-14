@@ -7,18 +7,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0003_alter_imagepost_image'),
+        ("social_media", "0003_alter_imagepost_image"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='profile',
-            old_name='follow_users',
-            new_name='followers',
+            model_name="profile",
+            old_name="follow_users",
+            new_name="followers",
         ),
         migrations.AlterField(
-            model_name='imagepost',
-            name='post',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='image_post', to='social_media.post'),
+            model_name="imagepost",
+            name="post",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="image_post",
+                to="social_media.post",
+            ),
         ),
     ]

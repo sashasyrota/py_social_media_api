@@ -10,34 +10,48 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('social_media', '0001_initial'),
+        ("social_media", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='follow_users',
-            field=models.ManyToManyField(blank=True, related_name='profiles', to=settings.AUTH_USER_MODEL),
+            model_name="profile",
+            name="follow_users",
+            field=models.ManyToManyField(
+                blank=True, related_name="profiles", to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='profile',
-            name='user',
-            field=models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='profile', to=settings.AUTH_USER_MODEL),
+            model_name="profile",
+            name="user",
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="profile",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='dislike',
-            field=models.ManyToManyField(blank=True, related_name='dislike', to='social_media.profile'),
+            model_name="post",
+            name="dislike",
+            field=models.ManyToManyField(
+                blank=True, related_name="dislike", to="social_media.profile"
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='like',
-            field=models.ManyToManyField(blank=True, related_name='like', to='social_media.profile'),
+            model_name="post",
+            name="like",
+            field=models.ManyToManyField(
+                blank=True, related_name="like", to="social_media.profile"
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='profile',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='posts', to='social_media.profile'),
+            model_name="post",
+            name="profile",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="posts",
+                to="social_media.profile",
+            ),
         ),
     ]

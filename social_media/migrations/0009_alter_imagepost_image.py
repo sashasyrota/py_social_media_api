@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0008_remove_imagepost_post'),
+        ("social_media", "0008_remove_imagepost_post"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='imagepost',
-            name='image',
-            field=models.ImageField(null=True, upload_to='cat/'),
+            model_name="imagepost",
+            name="image",
+            field=models.ImageField(null=True, upload_to="cat/"),
         ),
     ]

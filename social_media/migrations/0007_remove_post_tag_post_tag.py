@@ -6,17 +6,19 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0006_hashtag_post_tag'),
+        ("social_media", "0006_hashtag_post_tag"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='post',
-            name='tag',
+            model_name="post",
+            name="tag",
         ),
         migrations.AddField(
-            model_name='post',
-            name='tag',
-            field=models.ManyToManyField(blank=True, related_name='posts', to='social_media.hashtag'),
+            model_name="post",
+            name="tag",
+            field=models.ManyToManyField(
+                blank=True, related_name="posts", to="social_media.hashtag"
+            ),
         ),
     ]

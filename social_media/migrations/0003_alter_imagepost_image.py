@@ -7,13 +7,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0002_initial'),
+        ("social_media", "0002_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='imagepost',
-            name='image',
-            field=models.ImageField(null=True, upload_to=social_media.models.get_upload_path_image),
+            model_name="imagepost",
+            name="image",
+            field=models.ImageField(
+                null=True, upload_to=social_media.models.get_upload_path_image
+            ),
         ),
     ]

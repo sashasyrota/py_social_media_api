@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('social_media', '0013_remove_imagepost_post_imagepost_post'),
+        ("social_media", "0013_remove_imagepost_post_imagepost_post"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='created_date_time',
+            model_name="post",
+            name="created_date_time",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]
