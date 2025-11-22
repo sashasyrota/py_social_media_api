@@ -12,7 +12,7 @@ def get_upload_path_photo(instance, filename):
 
 
 def get_upload_path_image(instance, filename):
-    return os.path.join("image", str(instance.post.pk), filename)
+    return os.path.join("image", str(instance.pk), filename)
 
 
 class Profile(models.Model):

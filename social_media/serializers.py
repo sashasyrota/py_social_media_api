@@ -22,6 +22,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return fields
 
 
+
 class ProfileListSerializer(serializers.ModelSerializer):
     first_name = serializers.SlugRelatedField(
         read_only=True, source="user", slug_field="first_name"
@@ -46,24 +47,6 @@ class UserFollowListSerializer(serializers.ModelSerializer):
 class ProfileRetrieveSerializer(ProfileListSerializer):
     followers = serializers.SerializerMethodField()
 
-    class Meta:
-        model = Profile
-        fields = (
-            "id",
-            "first_name",
-            "last_name",
-            "photo",
-            "bio",
-            "following_users",
-            "posts",
-            "followers",
-        )
-
-    def get_followers(self, obj):
-        return [profile.user_id for profile in obj.user.profiles.all()]
-
-
-class ProfileRetrieveLikesDislikesSerializer(ProfileRetrieveSerializer):
     likes_to_posts = serializers.PrimaryKeyRelatedField(
         many=True, source="like", read_only=True
     )
@@ -77,21 +60,38 @@ class ProfileRetrieveLikesDislikesSerializer(ProfileRetrieveSerializer):
             "id",
             "first_name",
             "last_name",
-            "email",
             "photo",
             "bio",
             "following_users",
             "posts",
-            "followers",
             "likes_to_posts",
             "dislikes_to_posts",
+            "followers",
         )
+
+    def get_followers(self, obj):
+        return [profile.user_id for profile in obj.user.profiles.all()]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request:
+            if getattr(request, "user", None) != self.instance.user:
+                fields_for_delete = ("likes_to_posts", "dislikes_to_posts")
+                for field in fields_for_delete:
+                    fields.pop(field)
+        return fields
 
 
 class ImagePostSerializer(serializers.ModelSerializer):
     class Meta:
         model = ImagePost
         fields = ("image",)
+
+    def create(self, validated_data):
+        post_obj = self.initial_data.pop("post_obj")[0]
+        instance = ImagePost.objects.create(post=post_obj, **validated_data)
+        return instance
 
 
 class ImagePostListSerializer(serializers.ModelSerializer):
@@ -100,10 +100,6 @@ class ImagePostListSerializer(serializers.ModelSerializer):
         model = ImagePost
         fields = ("id", "image", "post")
 
-    def create(self, validated_data):
-        post_obj = self.initial_data.pop("post_obj")[0]
-        instance = ImagePost.objects.create(post=post_obj, **validated_data)
-        return instance
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -123,7 +119,21 @@ class PostSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         request = self.context.get("request")
         profile = request.user.profile
-        if profile in attrs["like"] and profile in attrs["dislike"]:
+        like_attr = attrs.get("like")
+        dislike_attr = attrs.get("dislike")
+        all_post_likes = self.instance.like.all()
+        all_post_dislikes = self.instance.dislike.all()
+        if ((
+                like_attr
+                or
+                (profile in all_post_likes)
+        )
+                and (
+                        dislike_attr
+                        or
+                        (profile in all_post_dislikes)
+                )
+        ):
             raise serializers.ValidationError(
                 "Like and dislike cannot be at the same time"
             )
@@ -131,8 +141,8 @@ class PostSerializer(serializers.ModelSerializer):
 
 
 class PostListSerializer(serializers.ModelSerializer):
-    count_likes = serializers.IntegerField()
-    count_dislikes = serializers.IntegerField()
+    count_likes = serializers.SerializerMethodField()
+    count_dislikes = serializers.SerializerMethodField()
     comments = serializers.SlugRelatedField(
         slug_field="text_comment", read_only=True, many=True
     )
@@ -154,9 +164,15 @@ class PostListSerializer(serializers.ModelSerializer):
             "tag",
         )
 
+    def get_count_likes(self, obj):
+        return obj.like.count()
+
+    def get_count_dislikes(self, obj):
+        return obj.dislike.count()
 
 class PostRetrieveSerializer(PostListSerializer):
     image = ImagePostSerializer(many=True, read_only=True)
+
 
     class Meta:
         model = Post

@@ -12,6 +12,12 @@ class RetrievePostFollowingUsers(BasePermission):
         return False
 
 
+class IsOwnPostOrReadOnly(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        user_obj = request.user
+        # return obj.profile.user == user_obj or request.method in SAFE_METHODS
+        return True
+
 class IsOwnCommentOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
         user_obj = request.user

@@ -24,7 +24,6 @@ from social_media.serializers import (
     HashtagSerializer,
     ImagePostListSerializer,
     PostLikeDislikeSerializer,
-    ProfileRetrieveLikesDislikesSerializer,
 )
 from social_media.tasks import post_create
 from social_media.permissions import (
@@ -32,7 +31,7 @@ from social_media.permissions import (
     IsOwnCommentOrReadOnly,
     IsOwnProfileOrReadOnly,
     IsOwnImageOrReadOnly,
-    IsStaffUpdateTag,
+    IsStaffUpdateTag, IsOwnPostOrReadOnly,
 )
 
 
@@ -50,9 +49,6 @@ class ProfileViewSet(
     def get_serializer_class(self):
         if self.action == "list":
             return ProfileListSerializer
-        elif (self.action == "retrieve"
-              and self.get_object().user == self.request.user):
-            return ProfileRetrieveLikesDislikesSerializer
         elif self.action == "retrieve":
             return ProfileRetrieveSerializer
         return ProfileSerializer
@@ -80,6 +76,9 @@ class ProfileViewSet(
     )
     def list(self, request, *args, **kwargs):
         return super().list(request)
+
+    def perform_destroy(self, instance):
+        instance.user.delete()
 
 
 class PostViewSet(viewsets.ModelViewSet):
@@ -126,9 +125,7 @@ class PostViewSet(viewsets.ModelViewSet):
         return PostListSerializer
 
     def get_queryset(self):
-        queryset = Post.objects.all().annotate(
-            count_likes=Count("like"), count_dislikes=Count("dislike")
-        )
+        queryset = Post.objects.all()
         tag = self.request.query_params.get("tag")
         if self.action == "list" and tag:
             return queryset.filter(tag__name__icontains=tag)
@@ -158,12 +155,12 @@ class PostViewSet(viewsets.ModelViewSet):
             return [
                 IsAuthenticated(),
             ]
-        elif self.action in ("update", "partial_update"):
+        elif self.action == "retrieve":
             return [
                 RetrievePostFollowingUsers(),
             ]
         return [
-            AllowAny(),
+            IsOwnPostOrReadOnly(),
         ]
 
 
