@@ -1,9 +1,7 @@
-from django.db.models.aggregates import Count
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
 from rest_framework.permissions import (
-    AllowAny,
     IsAuthenticated,
     IsAuthenticatedOrReadOnly,
 )
@@ -31,7 +29,7 @@ from social_media.permissions import (
     IsOwnCommentOrReadOnly,
     IsOwnProfileOrReadOnly,
     IsOwnImageOrReadOnly,
-    IsStaffUpdateTag, IsOwnPostOrReadOnly,
+    IsStaffUpdateTag, IsOwnPostImagePostTagOrReadOnly,
 )
 
 
@@ -98,7 +96,10 @@ class PostViewSet(viewsets.ModelViewSet):
 
     @action(methods=["POST"], detail=True, url_path="create-tag")
     def create_tag(self, request, pk=None):
-        serializer = self.get_serializer(data=request.data)
+        post_obj = self.get_object()
+        request_data = request.data.copy()
+        request_data["post_obj"] = post_obj
+        serializer = self.get_serializer(data=request_data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -160,7 +161,7 @@ class PostViewSet(viewsets.ModelViewSet):
                 RetrievePostFollowingUsers(),
             ]
         return [
-            IsOwnPostOrReadOnly(),
+            IsOwnPostImagePostTagOrReadOnly(),
         ]
 
 

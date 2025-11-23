@@ -16,7 +16,7 @@ router = routers.DefaultRouter()
 router.register("profiles", ProfileViewSet)
 router.register("posts", PostViewSet)
 router.register("comments", CommentViewSet)
-router.register("imagepost", ImagePostViewSet)
+router.register("image_posts", ImagePostViewSet)
 router.register("hashtags", HashtagViewSet)
 
 urlpatterns = router.urls

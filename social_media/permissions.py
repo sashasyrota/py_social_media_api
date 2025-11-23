@@ -1,5 +1,7 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
+from social_media.models import Post, Hashtag
+
 
 class RetrievePostFollowingUsers(BasePermission):
     def has_object_permission(self, request, view, obj):
@@ -12,11 +14,21 @@ class RetrievePostFollowingUsers(BasePermission):
         return False
 
 
-class IsOwnPostOrReadOnly(BasePermission):
+class IsOwnPostImagePostTagOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
         user_obj = request.user
-        # return obj.profile.user == user_obj or request.method in SAFE_METHODS
-        return True
+        if type(obj) is Post:
+            return (
+                    obj.profile.user == user_obj
+                    or request.method in SAFE_METHODS
+            )
+        elif type(obj) is Hashtag:
+            return True
+        return (
+                obj.post.profile.user == user_obj
+                or request.method in SAFE_METHODS
+        )
+
 
 class IsOwnCommentOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):

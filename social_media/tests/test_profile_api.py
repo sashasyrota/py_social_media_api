@@ -9,7 +9,10 @@ from django.contrib.auth import get_user_model
 
 
 from social_media.models import Profile
-from social_media.serializers import ProfileListSerializer, ProfileRetrieveSerializer
+from social_media.serializers import (
+    ProfileListSerializer,
+    ProfileRetrieveSerializer
+)
 
 
 def create_default_image():
@@ -23,12 +26,19 @@ def create_default_image():
 PROFILE_URL = reverse("social_media:profile-list")
 
 
+def user_model(
+        email: str, password: str,
+        first_name: str, last_name: str, **kwargs
+):
+    return get_user_model().objects.create(
+        email=email, password=password,
+        first_name=first_name, last_name=last_name,
+        **kwargs
+    )
+
+
 def profile_detail_url(pk: int):
     return reverse("social_media:profile-detail", args=(pk,))
-
-
-def user_model(email: str, password: str, first_name: str, last_name: str, **kwargs):
-    return get_user_model().objects.create(email=email, password=password, first_name=first_name, last_name=last_name, **kwargs)
 
 
 def profile_model(user: get_user_model(), bio: str, **kwargs):
@@ -38,28 +48,53 @@ def profile_model(user: get_user_model(), bio: str, **kwargs):
 class UnauthenticatedTests(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.user = user_model(email="test@test.test", password="test", first_name="test", last_name="test")
-        self.profile = Profile.objects.create(user=self.user, bio="test")
+        self.user = user_model(
+            email="test@test.test",
+            password="test",
+            first_name="test",
+            last_name="test"
+        )
+        self.profile = Profile.objects.create(
+            user=self.user, bio="test"
+        )
 
     def test_only_get_request_available(self):
         profiles = Profile.objects.all()
         serializer = ProfileListSerializer(profiles, many=True)
         result_list = self.client.get(PROFILE_URL)
         result_create = self.client.post(PROFILE_URL)
-        result_retrieve = self.client.get(profile_detail_url(self.profile.id))
-        result_update = self.client.put(profile_detail_url(self.profile.id), data={"bio":"testnew", "user": self.user})
-        result_partial_update = self.client.patch(profile_detail_url(self.profile.id), data={"bio":"testnew"})
-        result_destroy = self.client.delete(profile_detail_url(self.profile.id))
+        result_retrieve = self.client.get(
+            profile_detail_url(self.profile.id)
+        )
+        result_update = self.client.put(
+            profile_detail_url(self.profile.id),
+            data={"bio": "testnew", "user": self.user}
+        )
+        result_partial_update = self.client.patch(
+            profile_detail_url(self.profile.id),
+            data={"bio": "testnew"}
+        )
+        result_destroy = self.client.delete(
+            profile_detail_url(self.profile.id)
+        )
         self.assertEqual(result_list.status_code, status.HTTP_200_OK)
         self.assertEqual(result_list.data, serializer.data)
         self.assertEqual(result_create.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(result_retrieve.status_code, status.HTTP_200_OK)
         self.assertEqual(result_update.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(result_partial_update.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            result_partial_update.status_code,
+            status.HTTP_403_FORBIDDEN
+        )
         self.assertEqual(result_destroy.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_filter_by_email(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
         self.profile1 = profile_model(user=self.user1, bio="test1")
         result_with_query = self.client.get(f"{PROFILE_URL}?email=est1@")
         result_list = Profile.objects.filter(user__email__icontains="est1@")
@@ -75,7 +110,12 @@ class UnauthenticatedTests(TestCase):
 class AuthenticatedTests(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.user = user_model(email="test@test.test", password="test", first_name="test", last_name="test")
+        self.user = user_model(
+            email="test@test.test",
+            password="test",
+            first_name="test",
+            last_name="test"
+        )
         self.profile = profile_model(user=self.user, bio="test")
         self.client.force_authenticate(user=self.user)
 
@@ -86,7 +126,12 @@ class AuthenticatedTests(TestCase):
         self.assertEqual(result.data, serializer.data)
 
     def test_retrieve_other_profile_serializer(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
         self.profile1 = profile_model(user=self.user1, bio="test1")
         result = self.client.get(profile_detail_url(self.profile1.id))
         serializer = ProfileRetrieveSerializer(self.profile1)
@@ -97,47 +142,113 @@ class AuthenticatedTests(TestCase):
 
     def test_create_profile_required(self):
         result_create = self.client.post(PROFILE_URL)
-        self.assertEqual(result_create.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(
+            result_create.status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED
+        )
 
     def test_update_partial_update_own_profile(self):
         data = {"bio": "testnew", "user": self.user}
-        result_update = self.client.put(profile_detail_url(self.profile.id), data=data)
-        result_partial_update = self.client.patch(profile_detail_url(self.profile.id), data=data)
+        result_update = self.client.put(
+            profile_detail_url(self.profile.id), data=data
+        )
+        result_partial_update = self.client.patch(
+            profile_detail_url(self.profile.id), data=data
+        )
         self.assertEqual(result_update.status_code, status.HTTP_200_OK)
         self.assertEqual(result_partial_update.status_code, status.HTTP_200_OK)
 
     def test_update_other_profile_denied(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
-        self.profile1 = profile_model(user=self.user1, bio="test1")
-        result_update = self.client.put(profile_detail_url(self.profile1.id), data={"bio":"testnew", "user": self.user1})
-        result_partial_update = self.client.patch(profile_detail_url(self.profile1.id), data={"bio":"testnew"})
-        self.assertEqual(result_update.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(result_partial_update.status_code, status.HTTP_403_FORBIDDEN)
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
+        self.profile1 = profile_model(
+            user=self.user1,
+            bio="test1"
+        )
+        result_update = self.client.put(
+            profile_detail_url(self.profile1.id),
+            data={"bio": "testnew", "user": self.user1}
+        )
+        result_partial_update = self.client.patch(
+            profile_detail_url(self.profile1.id),
+            data={"bio": "testnew"}
+        )
+        self.assertEqual(
+            result_update.status_code,
+            status.HTTP_403_FORBIDDEN
+        )
+        self.assertEqual(
+            result_partial_update.status_code,
+            status.HTTP_403_FORBIDDEN
+        )
 
     def test_destroy_profile_with_user(self):
         self.client.force_authenticate(user=self.user)
-        result_destroy = self.client.delete(profile_detail_url(self.profile.id))
-        self.assertEqual(result_destroy.status_code, status.HTTP_204_NO_CONTENT)
+        result_destroy = self.client.delete(
+            profile_detail_url(self.profile.id)
+        )
+        self.assertEqual(
+            result_destroy.status_code,
+            status.HTTP_204_NO_CONTENT
+        )
         self.assertNotIn(self.user, get_user_model().objects.all())
 
     def test_destroy_other_profile_denied(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
-        self.profile1 = profile_model(user=self.user1, bio="test1")
-        result_destroy = self.client.delete(profile_detail_url(self.profile1.id))
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
+        self.profile1 = profile_model(
+            user=self.user1,
+            bio="test1"
+        )
+        result_destroy = self.client.delete(
+            profile_detail_url(self.profile1.id)
+        )
         self.assertEqual(result_destroy.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_likes_dislikes_to_posts(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
-        self.profile1 = profile_model(user=self.user1, bio="test1")
-        result_retrieve_my_profile = self.client.get(profile_detail_url(self.profile.id))
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
+        self.profile1 = profile_model(
+            user=self.user1,
+            bio="test1"
+        )
+        result_retrieve_my_profile = self.client.get(
+            profile_detail_url(self.profile.id)
+        )
         for field in ("likes_to_posts", "dislikes_to_posts"):
             self.assertIn(field, result_retrieve_my_profile.data)
 
     def test_check_following_user_queryset_exclude_current_user(self):
-        self.user1 = user_model(email="test1@test.test", password="test1", first_name="test1", last_name="test1")
-        self.profile1 = profile_model(user=self.user1, bio="test1")
-        result_retrieve_my_profile = self.client.put(profile_detail_url(self.profile.id))
-        field_queryset = result_retrieve_my_profile.data.serializer.fields["following_users"].child_relation.queryset.all()
+        self.user1 = user_model(
+            email="test1@test.test",
+            password="test1",
+            first_name="test1",
+            last_name="test1"
+        )
+        self.profile1 = profile_model(
+            user=self.user1, bio="test1"
+        )
+        result_retrieve_my_profile = self.client.put(
+            profile_detail_url(self.profile.id)
+        )
+        field_queryset = (
+            result_retrieve_my_profile
+            .data.serializer
+            .fields["following_users"]
+            .child_relation.queryset.all()
+        )
         self.assertNotIn(self.user, field_queryset)
 
     def test_photo_field_profile_serializer(self):
@@ -146,5 +257,8 @@ class AuthenticatedTests(TestCase):
 
     def test_photo_upload_update(self):
         photo = create_default_image()
-        result = self.client.patch(profile_detail_url(self.profile.id), {"photo": photo}, format="multipart")
+        result = self.client.patch(
+            profile_detail_url(self.profile.id),
+            {"photo": photo}, format="multipart"
+        )
         self.assertTrue(result.data["photo"])

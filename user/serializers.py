@@ -57,11 +57,7 @@ class UserLoginSerializers(serializers.ModelSerializer):
 
         if user_queryset.exists() and user_queryset.count() == 1:
             user_set = user_queryset.first()
-            if user_set.check_password(password):
-                user = user_set
-                print(user)
-
-            else:
+            if not user_set.check_password(password):
                 raise serializers.ValidationError("Incorrect Password!")
 
         else:

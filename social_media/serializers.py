@@ -22,7 +22,6 @@ class ProfileSerializer(serializers.ModelSerializer):
         return fields
 
 
-
 class ProfileListSerializer(serializers.ModelSerializer):
     first_name = serializers.SlugRelatedField(
         read_only=True, source="user", slug_field="first_name"
@@ -93,13 +92,19 @@ class ImagePostSerializer(serializers.ModelSerializer):
         instance = ImagePost.objects.create(post=post_obj, **validated_data)
         return instance
 
+    def validate(self, attrs):
+        if not attrs.get("image"):
+            raise serializers.ValidationError(
+                "Image field should not null"
+            )
+        return attrs
+
 
 class ImagePostListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ImagePost
         fields = ("id", "image", "post")
-
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -170,9 +175,9 @@ class PostListSerializer(serializers.ModelSerializer):
     def get_count_dislikes(self, obj):
         return obj.dislike.count()
 
+
 class PostRetrieveSerializer(PostListSerializer):
     image = ImagePostSerializer(many=True, read_only=True)
-
 
     class Meta:
         model = Post
@@ -217,4 +222,10 @@ class CommentSerializer(serializers.ModelSerializer):
 class HashtagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Hashtag
-        fields = ("id", "name", "posts")
+        fields = ("id", "name")
+
+    def create(self, validated_data):
+        post_obj = self.initial_data.pop("post_obj")
+        instance = Hashtag.objects.create(**validated_data)
+        instance.posts.set([post_obj[0],])
+        return instance
